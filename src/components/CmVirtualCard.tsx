@@ -1,20 +1,20 @@
 import React, { useState, useMemo } from 'react';
 import {
-  CreditCard,
-  Eye,
-  EyeOff,
-  Copy,
-  Check,
-  Lock,
-  Unlock,
-  ShieldCheck,
   Clock,
-  ArrowRightLeft,
+  ShieldCheck,
+  Sparkles,
+  Wifi,
+  Bell,
+  CheckCircle2,
+  Send,
   QrCode,
-  Send
+  ArrowRightLeft,
+  Globe,
+  Lock
 } from 'lucide-react';
 import { useApp } from '../hooks/useAppStore';
 import { formatCurrency } from '../lib/utils';
+import cmLogo from '../assets/images/cm_official_logo.jpg';
 import toast from 'react-hot-toast';
 
 interface CmVirtualCardProps {
@@ -23,37 +23,28 @@ interface CmVirtualCardProps {
   onOpenP2P?: () => void;
 }
 
+type CardTheme = 'gold' | 'carbon' | 'emerald';
+
 export function CmVirtualCard({ onOpenSend, onOpenReceive, onOpenP2P }: CmVirtualCardProps) {
   const { user } = useApp();
-  const [showDetails, setShowDetails] = useState(false);
-  const [copiedCard, setCopiedCard] = useState(false);
   const [cardNetwork, setCardNetwork] = useState<'VISA' | 'MASTERCARD'>('VISA');
-  const [isFrozen, setIsFrozen] = useState<boolean>(() => {
+  const [cardTheme, setCardTheme] = useState<CardTheme>('gold');
+  const [waitlistJoined, setWaitlistJoined] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(`cm_card_frozen_${user?.uid || ''}`) === 'true';
+      return localStorage.getItem(`cm_card_waitlist_${user?.uid || ''}`) === 'true';
     } catch {
       return false;
     }
   });
 
-  const cardDigits = useMemo(() => {
-    const seed = (user?.uid || 'CMNETWORK2026').replace(/[^a-zA-Z0-9]/g, '');
-    let numeric = '';
+  const lastFour = useMemo(() => {
+    const seed = (user?.uid || 'CMNETWORK').replace(/[^a-zA-Z0-9]/g, '');
+    let num = '';
     for (let i = 0; i < seed.length; i++) {
-      numeric += String(seed.charCodeAt(i) % 10);
+      num += String(seed.charCodeAt(i) % 10);
     }
-    const padded = (numeric + '4829105736482910').slice(0, 12);
-    const prefix = cardNetwork === 'VISA' ? '4532' : '5412';
-    const full = `${prefix}${padded}`.slice(0, 16);
-    const cvv = ((seed.charCodeAt(0) || 4) * 17 % 900 + 100).toString();
-    return {
-      full,
-      grouped: full.replace(/(\d{4})/g, '$1 ').trim(),
-      masked: `${prefix} •••• •••• ${full.slice(-4)}`,
-      expiry: '08/29',
-      cvv
-    };
-  }, [user?.uid, cardNetwork]);
+    return (num + '8840').slice(-4);
+  }, [user?.uid]);
 
   if (!user) return null;
 
@@ -62,149 +53,239 @@ export function CmVirtualCard({ onOpenSend, onOpenReceive, onOpenP2P }: CmVirtua
   const usdtBalance = user.usdtBalance || 0;
   const estimatedUsd = cmBalance * 5.10 + usdtBalance;
 
-  const handleCopyCard = () => {
-    navigator.clipboard.writeText(cardDigits.full);
-    setCopiedCard(true);
-    toast.success('Virtual card reference copied!');
-    setTimeout(() => setCopiedCard(false), 2000);
+  const prefix = cardNetwork === 'VISA' ? '4532' : '5412';
+  const maskedNumber = `${prefix}   ••••   ••••   ${lastFour}`;
+
+  const themeStyles: Record<CardTheme, { bg: string; border: string; accent: string; chip: string; label: string }> = {
+    gold: {
+      bg: 'bg-[radial-gradient(ellipse_at_top_right,_rgba(255,215,0,0.24),_transparent_55%),radial-gradient(ellipse_at_bottom_left,_rgba(184,134,11,0.16),_transparent_55%),linear-gradient(135deg,#211b0c_0%,#0f0d08_52%,#050504_100%)]',
+      border: 'border-[#FFD700]/60 shadow-[0_24px_60px_rgba(0,0,0,0.85),0_0_40px_rgba(255,215,0,0.12)]',
+      accent: 'text-[#FFD700]',
+      chip: 'from-[#f8e08e] via-[#d4af37] to-[#9b7416]',
+      label: 'Obsidian Gold'
+    },
+    carbon: {
+      bg: 'bg-[radial-gradient(ellipse_at_top_right,_rgba(255,255,255,0.14),_transparent_55%),radial-gradient(ellipse_at_bottom_left,_rgba(255,215,0,0.10),_transparent_55%),linear-gradient(135deg,#1f2127_0%,#101114_55%,#060608_100%)]',
+      border: 'border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.85)]',
+      accent: 'text-gray-200',
+      chip: 'from-gray-200 via-gray-400 to-gray-500',
+      label: 'Titanium Black'
+    },
+    emerald: {
+      bg: 'bg-[radial-gradient(ellipse_at_top_right,_rgba(16,185,129,0.22),_transparent_55%),radial-gradient(ellipse_at_bottom_left,_rgba(255,215,0,0.12),_transparent_55%),linear-gradient(135deg,#0c2118_0%,#08120e_55%,#050706_100%)]',
+      border: 'border-emerald-400/45 shadow-[0_24px_60px_rgba(0,0,0,0.85),0_0_35px_rgba(16,185,129,0.10)]',
+      accent: 'text-emerald-300',
+      chip: 'from-[#f8e08e] via-[#d4af37] to-[#9b7416]',
+      label: 'Emerald Reserve'
+    }
   };
 
-  const handleToggleFreeze = () => {
-    const next = !isFrozen;
-    setIsFrozen(next);
+  const activeStyle = themeStyles[cardTheme];
+
+  const handleToggleWaitlist = () => {
+    const next = !waitlistJoined;
+    setWaitlistJoined(next);
     try {
-      localStorage.setItem(`cm_card_frozen_${user.uid}`, String(next));
+      localStorage.setItem(`cm_card_waitlist_${user.uid}`, String(next));
     } catch {
       // ignore storage failure
     }
-    toast(next ? 'Virtual card locked' : 'Virtual card unlocked', {
-      icon: next ? '🔒' : '🔓'
-    });
+    toast.success(
+      next
+        ? 'You are registered for CM Virtual Card early access!'
+        : 'Early access notification paused.',
+      { icon: next ? '🔔' : '🔕' }
+    );
   };
 
   return (
-    <div className="bg-[#0f0e0c] border border-[#FFD700]/30 rounded-3xl p-6 sm:p-8 space-y-6">
+    <div className="bg-[#0f0e0b] border border-[#FFD700]/30 rounded-3xl p-5 sm:p-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-5">
-        <div>
-          <p className="text-xs font-semibold text-[#FFD700] tracking-wide">
-            CM Network Virtual Card · Coming Soon for Global Spend
-          </p>
-          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 pb-5">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-[#FFD700] text-[11px] font-black uppercase tracking-wider">
+              <Clock className="w-3 h-3" /> Coming Soon
+            </span>
+            <span className="text-xs text-gray-400 font-medium">· Phase 2 Global Spend</span>
+          </div>
+          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
             CM Platinum Virtual Card
           </h2>
-          <p className="text-xs text-gray-400 mt-0.5">
-            Spend-ready virtual card linked directly to your CM Coin &amp; USDT custody balance.
+          <p className="text-xs text-gray-400">
+            Spend your CM Coin &amp; USDT reserves worldwide with instant virtual issuance — launching soon.
           </p>
         </div>
 
-        {/* Network Switcher */}
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-black/70 border border-white/10 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setCardNetwork('VISA')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-              cardNetwork === 'VISA' ? 'bg-[#FFD700] text-black' : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            CM Visa
-          </button>
-          <button
-            type="button"
-            onClick={() => setCardNetwork('MASTERCARD')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-              cardNetwork === 'MASTERCARD' ? 'bg-[#FFD700] text-black' : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            CM Mastercard
-          </button>
+        {/* Network + Finish Switcher */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-black/70 border border-white/10">
+            <button
+              type="button"
+              onClick={() => setCardNetwork('VISA')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+                cardNetwork === 'VISA' ? 'bg-[#FFD700] text-black' : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              VISA
+            </button>
+            <button
+              type="button"
+              onClick={() => setCardNetwork('MASTERCARD')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+                cardNetwork === 'MASTERCARD' ? 'bg-[#FFD700] text-black' : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              Mastercard
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 p-1.5 rounded-xl bg-black/70 border border-white/10">
+            {(['gold', 'carbon', 'emerald'] as CardTheme[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setCardTheme(t)}
+                title={themeStyles[t].label}
+                aria-label={themeStyles[t].label}
+                className={`w-5 h-5 rounded-full border transition-transform ${
+                  cardTheme === t ? 'scale-110 ring-2 ring-[#FFD700] border-white' : 'border-white/25 opacity-70 hover:opacity-100'
+                } ${
+                  t === 'gold'
+                    ? 'bg-gradient-to-br from-[#FFD700] to-[#7a5a0b]'
+                    : t === 'carbon'
+                    ? 'bg-gradient-to-br from-gray-300 to-gray-800'
+                    : 'bg-gradient-to-br from-emerald-400 to-emerald-900'
+                }`}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Main Split: Card Visual + Controls */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Card Preview */}
-        <div className="lg:col-span-7 flex flex-col justify-between">
+      {/* Main Split: Realistic Metallic Card + Launch Details */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        {/* Left: Luxury Metallic Virtual Card */}
+        <div className="lg:col-span-7 flex flex-col items-center">
           <div
-            className={`relative rounded-3xl p-6 sm:p-7 border transition-all overflow-hidden min-h-[225px] flex flex-col justify-between ${
-              isFrozen
-                ? 'bg-gradient-to-br from-[#16181c] via-[#0e1013] to-[#08090b] border-blue-400/30 opacity-90'
-                : 'bg-gradient-to-br from-[#231d0e] via-[#12100a] to-[#070705] border-[#FFD700]/50 shadow-[0_18px_45px_rgba(0,0,0,0.75)]'
-            }`}
+            className={`w-full max-w-[460px] aspect-[1.586/1] rounded-[24px] p-5 sm:p-7 border relative overflow-hidden flex flex-col justify-between transition-all duration-300 ${activeStyle.bg} ${activeStyle.border}`}
           >
-            <div className="absolute -top-20 -right-16 w-60 h-60 rounded-full bg-[#FFD700]/10 blur-3xl pointer-events-none" />
+            {/* Subtle Metallic Sheen Overlay */}
+            <div
+              className="absolute inset-0 opacity-25 pointer-events-none"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(125deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 9px)'
+              }}
+            />
 
-            {/* Top Row */}
-            <div className="flex items-center justify-between relative z-10">
+            {/* Top Corner Coming Soon Ribbon */}
+            <div className="flex items-start justify-between relative z-10">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#FFD700]/15 border border-[#FFD700]/40 flex items-center justify-center text-[#FFD700]">
-                  <CreditCard className="w-4 h-4" />
-                </div>
+                <img
+                  src={cmLogo}
+                  alt="CM Network"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-contain bg-black border border-[#FFD700]/50 shadow-md"
+                />
                 <div>
-                  <span className="text-sm font-black text-white tracking-tight block">CM NETWORK</span>
-                  <span className="text-[11px] text-gray-400">
-                    {isFrozen ? 'Card Locked' : 'Virtual Platinum · Spending Soon'}
+                  <span className="text-xs sm:text-sm font-black tracking-[0.18em] text-white block">
+                    CM NETWORK
+                  </span>
+                  <span className={`text-[10px] font-bold tracking-widest uppercase ${activeStyle.accent}`}>
+                    {themeStyles[cardTheme].label}
                   </span>
                 </div>
               </div>
 
-              <div className="text-right">
-                <span className="text-sm font-black tracking-widest text-[#FFD700] font-mono">
-                  {cardNetwork === 'VISA' ? 'VISA' : 'MC'}
+              <div className="flex flex-col items-end gap-1">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/75 border border-[#FFD700]/45 text-[#FFD700] text-[10px] font-black uppercase tracking-wider backdrop-blur-sm">
+                  <Clock className="w-3 h-3" /> Coming Soon
                 </span>
               </div>
             </div>
 
-            {/* Card Number */}
-            <div className="my-5 relative z-10">
-              <span className="text-[11px] text-gray-400 block mb-1">Virtual Card Number</span>
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-lg sm:text-2xl font-mono font-bold tracking-wider text-white tabular-nums">
-                  {showDetails ? cardDigits.grouped : cardDigits.masked}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleCopyCard}
-                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-[#FFD700] transition-colors shrink-0"
-                  title="Copy Card Number"
+            {/* Middle: Realistic EMV Metallic Chip + Contactless + Number */}
+            <div className="space-y-3 sm:space-y-4 relative z-10 my-auto py-2">
+              <div className="flex items-center justify-between">
+                {/* Metallic Gold EMV Chip */}
+                <div
+                  className={`w-11 h-8 sm:w-12 sm:h-9 rounded-lg bg-gradient-to-br ${activeStyle.chip} border border-black/30 p-1 relative overflow-hidden shadow-inner`}
                 >
-                  {copiedCard ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                </button>
+                  <div className="w-full h-full border border-black/25 rounded-sm grid grid-cols-3 grid-rows-2 gap-[1px]">
+                    <span className="border-r border-b border-black/20" />
+                    <span className="border-r border-b border-black/20" />
+                    <span className="border-b border-black/20" />
+                    <span className="border-r border-black/20" />
+                    <span className="border-r border-black/20" />
+                    <span />
+                  </div>
+                </div>
+
+                {/* Contactless Wave Icon */}
+                <div className="flex items-center gap-2 text-white/60">
+                  <Wifi className="w-5 h-5 rotate-90" />
+                </div>
+              </div>
+
+              {/* Card Number */}
+              <div>
+                <p className="text-base sm:text-[21px] font-mono font-bold tracking-[0.14em] text-white/95 tabular-nums drop-shadow-sm">
+                  {maskedNumber}
+                </p>
               </div>
             </div>
 
-            {/* Cardholder + Expiry + CVV */}
-            <div className="grid grid-cols-3 gap-3 pt-3 border-t border-white/10 relative z-10 text-xs">
-              <div>
-                <span className="text-[10px] text-gray-400 block">Card Holder</span>
-                <span className="font-bold text-white truncate block">
-                  {(user.name || 'CM Member').toUpperCase()}
-                </span>
+            {/* Bottom Row: Holder, Valid Thru, Network Brand */}
+            <div className="flex items-end justify-between relative z-10 pt-2 border-t border-white/10">
+              <div className="flex items-center gap-5 sm:gap-7">
+                <div>
+                  <span className="text-[9px] uppercase tracking-widest text-gray-400 block">
+                    Card Holder
+                  </span>
+                  <span className="text-xs sm:text-sm font-bold tracking-wider text-white uppercase truncate max-w-[140px] sm:max-w-[180px] block">
+                    {user.name || 'CM PIONEER'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[9px] uppercase tracking-widest text-gray-400 block">
+                    Valid Thru
+                  </span>
+                  <span className="text-xs sm:text-sm font-mono font-bold text-white/85 tabular-nums">
+                    •• / ••
+                  </span>
+                </div>
               </div>
-              <div>
-                <span className="text-[10px] text-gray-400 block">Expires</span>
-                <span className="font-mono font-bold text-white tabular-nums">
-                  {showDetails ? cardDigits.expiry : '••/••'}
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] text-gray-400 block">CVV</span>
-                <span className="font-mono font-bold text-white tabular-nums">
-                  {showDetails ? cardDigits.cvv : '•••'}
-                </span>
+
+              {/* Network Wordmark / Circles */}
+              <div className="flex items-center">
+                {cardNetwork === 'VISA' ? (
+                  <span className="text-lg sm:text-xl font-black italic tracking-tighter text-white">
+                    VISA
+                  </span>
+                ) : (
+                  <div className="flex items-center">
+                    <span className="w-6 h-6 rounded-full bg-red-500/90 inline-block" />
+                    <span className="w-6 h-6 rounded-full bg-amber-400/90 -ml-2.5 inline-block" />
+                  </div>
+                )}
               </div>
             </div>
           </div>
+
+          <p className="text-[11px] text-gray-400 mt-3 text-center">
+            Preview design · Virtual Card issuance &amp; live spending numbers unlock at launch.
+          </p>
         </div>
 
-        {/* Right Column: Linked Balance & Card Actions */}
+        {/* Right: Coming Soon Status, Linked Custody & Early Access */}
         <div className="lg:col-span-5 flex flex-col justify-between gap-4">
+          {/* Linked Balance Box */}
           <div className="p-5 rounded-2xl bg-black/60 border border-white/10 space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-400">Linked Custody Value</span>
+              <span className="text-gray-400">Linked Custody Reserve</span>
               <span className="text-emerald-400 font-semibold flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{isKycVerified ? 'KYC Verified' : 'Custody Synced'}</span>
+                <span>{isKycVerified ? 'KYC Verified' : 'Custody Ready'}</span>
               </span>
             </div>
             <p className="text-2xl sm:text-3xl font-black font-mono text-white tabular-nums">
@@ -217,46 +298,80 @@ export function CmVirtualCard({ onOpenSend, onOpenReceive, onOpenP2P }: CmVirtua
                 <span className="font-bold text-[#FFD700]">{formatCurrency(cmBalance)} CM</span>
               </div>
               <div>
-                <span className="text-[10px] text-gray-500 block font-sans">USDT Reserves</span>
+                <span className="text-[10px] text-gray-500 block font-sans">USDT Balance</span>
                 <span className="font-bold text-emerald-400">${formatCurrency(usdtBalance)} USDT</span>
               </div>
             </div>
           </div>
 
-          {/* Interactive Card Controls */}
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* Coming Soon Features Roadmap */}
+          <div className="p-4 rounded-2xl bg-black/40 border border-amber-500/25 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between font-bold text-white">
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#FFD700]" />
+                <span>Card Launch Roadmap</span>
+              </span>
+              <span className="text-[#FFD700] font-mono text-[11px]">Coming Soon</span>
+            </div>
+            <div className="space-y-1.5 text-[11px] text-gray-300">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>CM &amp; USDT Custody Sync</span>
+                </span>
+                <span className="text-emerald-400 font-semibold">Ready</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Virtual Card Activation (VISA / MC)</span>
+                </span>
+                <span className="text-amber-400 font-semibold">Coming Soon</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Apple Pay, Google Pay &amp; Global Spend</span>
+                </span>
+                <span className="text-amber-400 font-semibold">Coming Soon</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Disabled Card Issuance + Notify Me Button */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={() => setShowDetails(prev => !prev)}
-              className="px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+              disabled
+              className="px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-gray-400 text-xs font-bold flex items-center justify-center gap-2 cursor-not-allowed whitespace-nowrap"
             >
-              {showDetails ? <EyeOff className="w-4 h-4 text-[#FFD700]" /> : <Eye className="w-4 h-4 text-[#FFD700]" />}
-              <span>{showDetails ? 'Hide Details' : 'Show Details'}</span>
+              <Clock className="w-4 h-4 text-amber-400" />
+              <span>Card Coming Soon</span>
             </button>
 
             <button
               type="button"
-              onClick={handleToggleFreeze}
-              className={`px-4 py-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
-                isFrozen
-                  ? 'bg-blue-500/15 border-blue-500/40 text-blue-300 hover:bg-blue-500/25'
-                  : 'bg-white/5 hover:bg-white/10 border-white/10 text-white'
+              onClick={handleToggleWaitlist}
+              className={`px-4 py-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all whitespace-nowrap ${
+                waitlistJoined
+                  ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300'
+                  : 'bg-[#FFD700] text-black hover:brightness-110 active:scale-95'
               }`}
             >
-              {isFrozen ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4 text-amber-400" />}
-              <span>{isFrozen ? 'Unlock Card' : 'Lock Card'}</span>
+              <Bell className="w-4 h-4" />
+              <span>{waitlistJoined ? 'Early Access Joined ✓' : 'Notify Me at Launch'}</span>
             </button>
           </div>
 
-          {/* Quick Funding Shortcuts */}
+          {/* Quick Wallet Funding Links */}
           <div className="grid grid-cols-3 gap-2">
             {onOpenSend && (
               <button
                 type="button"
                 onClick={onOpenSend}
-                className="px-3 py-2.5 rounded-xl bg-[#FFD700] text-black text-xs font-black flex items-center justify-center gap-1.5 hover:brightness-110 transition-all whitespace-nowrap"
+                className="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
               >
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-3.5 h-3.5 text-[#FFD700]" />
                 <span>Send</span>
               </button>
             )}
@@ -264,9 +379,9 @@ export function CmVirtualCard({ onOpenSend, onOpenReceive, onOpenP2P }: CmVirtua
               <button
                 type="button"
                 onClick={onOpenReceive}
-                className="px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                className="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
               >
-                <QrCode className="w-3.5 h-3.5" />
+                <QrCode className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Receive</span>
               </button>
             )}
@@ -276,25 +391,12 @@ export function CmVirtualCard({ onOpenSend, onOpenReceive, onOpenP2P }: CmVirtua
                 onClick={onOpenP2P}
                 className="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
               >
-                <ArrowRightLeft className="w-3.5 h-3.5 text-[#FFD700]" />
+                <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" />
                 <span>P2P</span>
               </button>
             )}
           </div>
         </div>
-      </div>
-
-      {/* Coming Soon Spend Activation Notice */}
-      <div className="p-4 rounded-2xl bg-black/50 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-start sm:items-center gap-3">
-          <Clock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
-          <p className="text-xs text-gray-300">
-            Online merchant spending and Apple/Google Pay provisioning are launching in the next release. Your CM &amp; USDT balances remain ready.
-          </p>
-        </div>
-        <span className="text-xs font-mono font-bold text-amber-400 whitespace-nowrap shrink-0">
-          Spend Activation: Coming Soon
-        </span>
       </div>
     </div>
   );

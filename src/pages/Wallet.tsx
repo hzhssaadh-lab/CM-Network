@@ -465,13 +465,18 @@ export function Wallet() {
               : 'bg-[#100f0b] text-white border-white/10 hover:border-[#FFD700]/50'
           }`}
         >
-          <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${activeTab === 'card' ? 'bg-black text-[#FFD700]' : 'bg-[#FFD700]/10 text-[#FFD700]'}`}>
-            <CreditCard className="w-4 h-4" />
+          <div className="flex items-center justify-between w-full">
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${activeTab === 'card' ? 'bg-black text-[#FFD700]' : 'bg-[#FFD700]/10 text-[#FFD700]'}`}>
+              <CreditCard className="w-4 h-4" />
+            </div>
+            <span className={`text-[10px] font-black uppercase tracking-wider ${activeTab === 'card' ? 'text-black/80' : 'text-amber-400'}`}>
+              Soon
+            </span>
           </div>
           <div>
             <span className="text-sm font-black block">Virtual Card</span>
-            <span className={`text-[11px] block mt-0.5 ${activeTab === 'card' ? 'text-black/75 font-semibold' : 'text-gray-400'}`}>
-              CM Platinum Card
+            <span className={`text-[11px] block mt-0.5 ${activeTab === 'card' ? 'text-black/75 font-semibold' : 'text-amber-400/90'}`}>
+              Coming Soon
             </span>
           </div>
         </button>
