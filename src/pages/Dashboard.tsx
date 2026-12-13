@@ -24,7 +24,9 @@ import {
   Edit2,
   ShieldCheck,
   ArrowRightLeft,
-  Gem
+  Gem,
+  Home,
+  CreditCard
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
@@ -143,6 +145,7 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
   };
 
   const handleStartMining = async () => {
+    if (isMiningLoading) return;
     if (isMiningActive) {
       toast("12-Hour Mining is currently active!", { icon: "⛏️" });
       return;
@@ -165,7 +168,7 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
   };
 
   const handleClaimReward = async () => {
-    if (!claimMiningReward) return;
+    if (!claimMiningReward || isMiningLoading) return;
     setIsMiningLoading(true);
     const res = await claimMiningReward();
     setIsMiningLoading(false);
@@ -269,7 +272,32 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
 
   return (
     <div className="flex flex-col space-y-6 animate-in fade-in duration-500 w-full max-w-7xl mx-auto pb-12">
-      
+
+      {/* Two-Section Architecture Bar: Home (All Features) vs Wallet (Send, Receive, P2P, Virtual Card) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 rounded-2xl bg-[#0e0d0a] border border-white/10">
+        <div className="flex items-center gap-1.5 flex-1">
+          <button
+            type="button"
+            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs font-black bg-[#FFD700] text-black shadow-md flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+          >
+            <Home className="w-4 h-4" />
+            <span>Home (All Features)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/wallet')}
+            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs font-bold text-gray-300 hover:text-white hover:bg-white/5 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+          >
+            <Wallet className="w-4 h-4 text-[#FFD700]" />
+            <span>Wallet Hub</span>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between sm:justify-end gap-3 px-3 py-1 text-xs text-gray-400">
+          <span>Send · Receive · P2P · Virtual Card</span>
+        </div>
+      </div>
+
       {/* =========================================================================
           PHASE 2 LIVE USER DETAILS HEADER CARD
          ========================================================================= */}
@@ -323,11 +351,15 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
           {/* Quick Action Buttons */}
           <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap">
             <button
-              onClick={() => setActiveTab('mining')}
+              onClick={() => {
+                setActiveTab('mining');
+                if (canClaimReward) handleClaimReward();
+              }}
+              disabled={isMiningLoading}
               className="flex-1 md:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FFD700] via-amber-400 to-[#FFD700] text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:brightness-110 active:scale-95 transition-all shadow-[0_0_15px_rgba(255,215,0,0.3)]"
             >
               <Pickaxe className="w-4 h-4" />
-              <span>{isMiningActive ? 'Mining Active' : 'Mine (0.5 CM)'}</span>
+              <span>{canClaimReward ? 'Claim +0.5 CM' : isMiningActive ? 'Mining Active' : 'Mine (0.5 CM)'}</span>
             </button>
             <button
               onClick={handleOpenSend}
@@ -344,11 +376,18 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
               <span>Receive</span>
             </button>
             <button
-              onClick={() => navigate('/p2p')}
-              className="px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+              onClick={() => navigate('/wallet?tab=p2p')}
+              className="px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all whitespace-nowrap shrink-0"
             >
               <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" />
               <span>P2P</span>
+            </button>
+            <button
+              onClick={() => navigate('/wallet?tab=card')}
+              className="px-4 py-2.5 rounded-xl bg-[#FFD700]/10 hover:bg-[#FFD700]/20 border border-[#FFD700]/30 text-[#FFD700] font-bold text-xs flex items-center justify-center gap-1.5 transition-all whitespace-nowrap shrink-0"
+            >
+              <CreditCard className="w-3.5 h-3.5 text-[#FFD700]" />
+              <span>Card</span>
             </button>
             <button
               onClick={() => navigate('/kyc')}
@@ -383,26 +422,35 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
         <button
           onClick={() => {
             setActiveTab('mining');
-            if (!isMiningActive) handleStartMining();
+            if (canClaimReward) {
+              handleClaimReward();
+            } else if (!isMiningActive) {
+              handleStartMining();
+            }
           }}
-          className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#FFD700] via-amber-400 to-[#FFA500] text-black font-black text-left relative overflow-hidden group shadow-[0_0_25px_rgba(255,215,0,0.35)] hover:shadow-[0_0_35px_rgba(255,215,0,0.5)] active:scale-[0.98] transition-all border border-amber-300 cursor-pointer"
+          disabled={isMiningLoading}
+          className={`p-4 sm:p-5 rounded-2xl font-black text-left relative overflow-hidden group active:scale-[0.98] transition-all cursor-pointer ${
+            canClaimReward
+              ? 'bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-400 text-black shadow-[0_0_25px_rgba(16,185,129,0.45)] border border-emerald-300'
+              : 'bg-gradient-to-r from-[#FFD700] via-amber-400 to-[#FFA500] text-black shadow-[0_0_25px_rgba(255,215,0,0.35)] hover:shadow-[0_0_35px_rgba(255,215,0,0.5)] border border-amber-300'
+          }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] tracking-widest font-black uppercase text-black/75 bg-black/10 px-2 py-0.5 rounded">
-              0.5 CM / 12H
+              {canClaimReward ? 'READY TO CLAIM' : '0.5 CM / 12H'}
             </span>
-            <span className={`w-2.5 h-2.5 rounded-full ${isMiningActive ? 'bg-emerald-950 animate-ping' : 'bg-black/30'}`} />
+            <span className={`w-2.5 h-2.5 rounded-full ${isMiningActive ? 'bg-emerald-950 animate-ping' : canClaimReward ? 'bg-black animate-ping' : 'bg-black/30'}`} />
           </div>
           <div className="mt-3 flex items-center space-x-3">
             <div className="w-10 h-10 rounded-xl bg-black text-[#FFD700] flex items-center justify-center shrink-0 shadow-md">
-              <Pickaxe className={`w-5 h-5 ${isMiningActive ? 'animate-bounce' : ''}`} />
+              {canClaimReward ? <Coins className="w-5 h-5 text-emerald-400" /> : <Pickaxe className={`w-5 h-5 ${isMiningActive ? 'animate-bounce' : ''}`} />}
             </div>
             <div>
               <h3 className="text-base font-black uppercase tracking-tight text-black leading-none">
-                {isMiningActive ? 'Mining Active' : 'Start Mining'}
+                {canClaimReward ? 'Claim +0.50 CM' : isMiningActive ? 'Mining Active' : 'Start Mining'}
               </h3>
               <p className="text-[11px] font-bold text-black/75 mt-0.5 font-mono">
-                {isMiningActive ? timeRemaining : '+0.50 CM Yield'}
+                {canClaimReward ? 'Tap to credit reward!' : isMiningActive ? timeRemaining : '+0.50 CM Yield'}
               </p>
             </div>
           </div>
@@ -479,10 +527,10 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
             </span>
           </div>
           <div>
-            <h3 className="text-3xl sm:text-4xl font-black text-white font-mono tracking-tight">
+            <h3 className="text-3xl sm:text-4xl font-black text-white font-mono tracking-tight tabular-nums">
               {formatCurrency(currentBalance)} <span className="text-lg text-[#FFD700] font-sans">CM</span>
             </h3>
-            <p className="text-emerald-400 font-mono text-sm mt-1.5 flex items-center gap-1 font-bold">
+            <p className="text-emerald-400 font-mono text-sm mt-1.5 flex items-center gap-1 font-bold tabular-nums">
               <TrendingUp className="w-3.5 h-3.5" />
               ≈ ${(currentBalance * 5.10).toLocaleString('en-US', { minimumFractionDigits: 2 })} USD
             </p>
@@ -507,7 +555,7 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
             </span>
           </div>
           <div>
-            <h3 className="text-3xl sm:text-4xl font-black text-emerald-400 font-mono tracking-tight">
+            <h3 className="text-3xl sm:text-4xl font-black text-emerald-400 font-mono tracking-tight tabular-nums">
               ${formatCurrency(usdtBalance)} <span className="text-sm font-bold text-gray-400 font-sans">USDT</span>
             </h3>
             <p className="text-gray-400 text-xs mt-1.5 font-medium">
@@ -534,7 +582,7 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
             </span>
           </div>
           <div>
-            <h3 className="text-3xl sm:text-4xl font-black text-white font-mono tracking-tight">
+            <h3 className="text-3xl sm:text-4xl font-black text-white font-mono tracking-tight tabular-nums">
               {referralCount} <span className="text-lg text-blue-400 font-sans">Friends</span>
             </h3>
             <div className="flex items-center gap-2 mt-1.5">
@@ -735,24 +783,38 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
                 CM Network Wallet & Transfers
               </h2>
               <p className="text-xs text-gray-400 mt-0.5">
-                Manage your CM coins, USDT funds, on-chain transfers, and audit records.
+                Send, Receive, P2P Desk, Virtual Card, and real-time audit records.
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center flex-wrap gap-2">
               <button
                 onClick={handleOpenSend}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_15px_rgba(124,58,237,0.3)] border border-violet-400/40 active:scale-95 hover:brightness-110"
+                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_15px_rgba(124,58,237,0.3)] border border-violet-400/40 active:scale-95 hover:brightness-110 whitespace-nowrap shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Send</span>
               </button>
               <button
                 onClick={handleOpenReceive}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-black font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_15px_rgba(16,185,129,0.3)] border border-emerald-300 active:scale-95 hover:brightness-110"
+                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-black font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_15px_rgba(16,185,129,0.3)] border border-emerald-300 active:scale-95 hover:brightness-110 whitespace-nowrap shrink-0"
               >
                 <QrCode className="w-3.5 h-3.5" />
                 <span>Receive</span>
+              </button>
+              <button
+                onClick={() => navigate('/wallet?tab=p2p')}
+                className="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 border border-amber-500/35 active:scale-95 transition-all whitespace-nowrap shrink-0"
+              >
+                <ArrowRightLeft className="w-3.5 h-3.5" />
+                <span>P2P</span>
+              </button>
+              <button
+                onClick={() => navigate('/wallet?tab=card')}
+                className="px-4 py-2.5 rounded-xl bg-[#FFD700]/15 hover:bg-[#FFD700]/25 text-[#FFD700] font-black text-xs uppercase tracking-wider flex items-center gap-1.5 border border-[#FFD700]/40 active:scale-95 transition-all whitespace-nowrap shrink-0"
+              >
+                <CreditCard className="w-3.5 h-3.5" />
+                <span>Virtual Card</span>
               </button>
             </div>
           </div>

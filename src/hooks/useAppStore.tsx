@@ -609,15 +609,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateUser = async (data: Partial<UserProfile>) => {
     if (!user) return;
     try {
-      const matchConditions = [];
       const userUid = user.uid || user.UID;
-      if (userUid) {
-        matchConditions.push(`uid.eq.${userUid}`);
-        matchConditions.push(`UID.eq.${userUid}`);
-      }
-      if (user.email) {
-        matchConditions.push(`email.ilike.${user.email}`);
-      }
 
       // If updating KYC fields, save submission payload to settings table
       if (data.kycPhotoUrl || data.kycPaymentProofUrl || data.kycSubmittedAt || data.kycChain || data.kycTxHash) {
@@ -674,18 +666,42 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       delete payload.livenessStatus;
       delete payload.livenessScore;
 
-      const { error } = await supabase
-        .from('users')
-        .update(payload)
-        .or(matchConditions.join(','));
+      let updatedRows: any[] | null = null;
+      let updateErr: any = null;
 
-      if (error) {
-        console.error("Failed to update user in Supabase:", error);
+      if (userUid) {
+        const res = await supabase
+          .from('users')
+          .update(payload)
+          .eq('uid', userUid)
+          .select('uid');
+        updatedRows = res.data;
+        updateErr = res.error;
+      }
+
+      if (!updateErr && (!updatedRows || updatedRows.length === 0) && user.email) {
+        const resByEmail = await supabase
+          .from('users')
+          .update(payload)
+          .ilike('email', user.email)
+          .select('uid');
+        updatedRows = resByEmail.data;
+        updateErr = resByEmail.error;
+      }
+
+      if (updateErr) {
+        console.error("Failed to update user in Supabase:", updateErr);
+        throw updateErr;
       }
     } catch (err) {
       console.error("Exception while updating user in Supabase:", err);
+      throw err;
     }
-    setUser(prev => prev ? { ...prev, ...data } : null);
+    setUser(prev => prev ? {
+      ...prev,
+      ...data,
+      ...(data.balance !== undefined ? { "CM Coins": data.balance, cm_coins: data.balance } : {})
+    } : null);
   };
 
   const updateLocalUser = (data: Partial<UserProfile>) => {
@@ -1337,42 +1353,182 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const startMining = async () => {
-    if (!user) return { success: false, message: "Please log in to start mining." };
-    const now = Date.now();
-    if (user.miningSessionEndTime && user.miningSessionEndTime > now) {
-      return { success: false, message: "Mining is currently active!" };
+  const fetchLatestUserRow = async () => {
+    if (!user) return null;
+    const targetUid = user.uid || user.UID;
+    if (targetUid) {
+      const { data } = await supabase
+        .from('users')
+        .select('*')
+        .eq('uid', targetUid)
+        .maybeSingle();
+      if (data) return data;
     }
-    const sessionEndTime = now + 12 * 60 * 60 * 1000;
-    try {
-      await updateUser({
-        miningSessionStartTime: now,
-        miningSessionEndTime: sessionEndTime
-      });
-      return { success: true, message: "12-Hour Mining Started! Keep earning CM coins." };
-    } catch (e: any) {
-      return { success: false, message: e.message || "Failed to start mining" };
+    if (user.email) {
+      const { data } = await supabase
+        .from('users')
+        .select('*')
+        .ilike('email', user.email)
+        .order('balance', { ascending: false })
+        .limit(1);
+      if (data && data.length > 0) return data[0];
     }
+    return null;
   };
 
   const claimMiningReward = async () => {
     if (!user) return { success: false, message: "Please log in to claim mining reward." };
     const now = Date.now();
-    if (user.miningSessionEndTime && user.miningSessionEndTime > now) {
-      return { success: false, message: "Mining session is still active!" };
-    }
-    const rewardAmount = 0.50;
-    const nextBal = Number(((user.balance || 0) + rewardAmount).toFixed(4));
     try {
-      await updateUser({
+      const dbUser = await fetchLatestUserRow();
+      const activeEndTime = dbUser?.miningSessionEndTime ?? user.miningSessionEndTime;
+
+      if (!activeEndTime) {
+        return { success: false, message: "No completed mining session available to claim." };
+      }
+
+      if (activeEndTime > now) {
+        return { success: false, message: "Mining session is still active!" };
+      }
+
+      const rewardAmount = 0.50;
+      const currentBal = Math.max(
+        Number(dbUser?.balance || 0),
+        Number(dbUser?.["CM Coins"] || 0),
+        Number(dbUser?.cm_coins || 0),
+        Number(user.balance || 0)
+      );
+      const currentTotalMined = Number(dbUser?.totalMined ?? user.totalMined ?? 0);
+      const nextBal = Math.round((currentBal + rewardAmount) * 1000000) / 1000000;
+      const nextTotalMined = Math.round((currentTotalMined + rewardAmount) * 1000000) / 1000000;
+      const targetUid = dbUser?.uid || user.uid || user.UID;
+
+      const { data: updatedRows, error: updateError } = await supabase
+        .from('users')
+        .update({
+          balance: nextBal,
+          "CM Coins": nextBal,
+          cm_coins: nextBal,
+          miningSessionStartTime: null,
+          miningSessionEndTime: null,
+          totalMined: nextTotalMined
+        })
+        .eq('uid', targetUid)
+        .select('uid, balance');
+
+      if (updateError) throw updateError;
+      if (!updatedRows || updatedRows.length === 0) {
+        throw new Error("Could not find user record to credit mining reward.");
+      }
+
+      // Record mining reward transaction
+      const txId = `tx_mine_${now}_${Math.random().toString(36).substring(2, 7)}`;
+      await supabase.from('transactions').insert([{
+        id: txId,
+        type: 'mining_reward',
+        amount: rewardAmount,
+        timestamp: now,
+        status: 'completed',
+        senderUid: 'system',
+        receiverUid: targetUid,
+        description: '12-Hour Cloud Mining Reward (+0.50 CM)'
+      }]);
+
+      setUser(prev => prev ? {
+        ...prev,
         balance: nextBal,
+        "CM Coins": nextBal,
+        cm_coins: nextBal,
         miningSessionStartTime: null,
         miningSessionEndTime: null,
-        totalMined: Number(((user.totalMined || 0) + rewardAmount).toFixed(4))
-      });
-      return { success: true, message: `Successfully claimed +${rewardAmount} CM Coins!` };
+        totalMined: nextTotalMined
+      } as UserProfile : null);
+
+      return { success: true, message: `Successfully claimed +${rewardAmount.toFixed(2)} CM Coins!` };
     } catch (e: any) {
-      return { success: false, message: e.message || "Failed to claim reward" };
+      console.error("claimMiningReward error:", e);
+      return { success: false, message: e?.message || "Failed to claim reward. Please try again." };
+    }
+  };
+
+  const startMining = async () => {
+    if (!user) return { success: false, message: "Please log in to start mining." };
+    const now = Date.now();
+    try {
+      const dbUser = await fetchLatestUserRow();
+      const activeEndTime = dbUser?.miningSessionEndTime ?? user.miningSessionEndTime;
+
+      if (activeEndTime && activeEndTime > now) {
+        return { success: false, message: "Mining is currently active!" };
+      }
+
+      // If a previous session finished but wasn't claimed yet, automatically credit +0.50 CM first
+      let autoClaimedReward = false;
+      let latestBal = Math.max(
+        Number(dbUser?.balance || 0),
+        Number(dbUser?.["CM Coins"] || 0),
+        Number(dbUser?.cm_coins || 0),
+        Number(user.balance || 0)
+      );
+      let latestTotalMined = Number(dbUser?.totalMined ?? user.totalMined ?? 0);
+      const targetUid = dbUser?.uid || user.uid || user.UID;
+
+      if (activeEndTime && activeEndTime <= now) {
+        const rewardAmount = 0.50;
+        latestBal = Math.round((latestBal + rewardAmount) * 1000000) / 1000000;
+        latestTotalMined = Math.round((latestTotalMined + rewardAmount) * 1000000) / 1000000;
+        autoClaimedReward = true;
+
+        const txId = `tx_mine_${now}_${Math.random().toString(36).substring(2, 7)}`;
+        await supabase.from('transactions').insert([{
+          id: txId,
+          type: 'mining_reward',
+          amount: rewardAmount,
+          timestamp: now,
+          status: 'completed',
+          senderUid: 'system',
+          receiverUid: targetUid,
+          description: '12-Hour Cloud Mining Reward (+0.50 CM)'
+        }]);
+      }
+
+      const sessionEndTime = now + 12 * 60 * 60 * 1000;
+      const updatePayload: any = {
+        miningSessionStartTime: now,
+        miningSessionEndTime: sessionEndTime
+      };
+      if (autoClaimedReward) {
+        updatePayload.balance = latestBal;
+        updatePayload["CM Coins"] = latestBal;
+        updatePayload.cm_coins = latestBal;
+        updatePayload.totalMined = latestTotalMined;
+      }
+
+      const { data: updatedRows, error: startErr } = await supabase
+        .from('users')
+        .update(updatePayload)
+        .eq('uid', targetUid)
+        .select('uid');
+
+      if (startErr) throw startErr;
+      if (!updatedRows || updatedRows.length === 0) {
+        throw new Error("Could not start mining session in database.");
+      }
+
+      setUser(prev => prev ? {
+        ...prev,
+        ...updatePayload
+      } as UserProfile : null);
+
+      return {
+        success: true,
+        message: autoClaimedReward
+          ? "+0.50 CM reward credited & new 12-Hour Mining Started!"
+          : "12-Hour Mining Started! Keep earning CM coins."
+      };
+    } catch (e: any) {
+      console.error("startMining error:", e);
+      return { success: false, message: e?.message || "Failed to start mining" };
     }
   };
 

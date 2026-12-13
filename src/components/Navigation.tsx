@@ -7,7 +7,7 @@ export function Navigation() {
   const { user } = useApp();
   
   const navItems = [
-    { to: '/dashboard', icon: Home, label: 'DASHBOARD' },
+    { to: '/dashboard', icon: Home, label: 'HOME' },
     { to: '/p2p', icon: ArrowRightLeft, label: 'P2P' },
     { to: '/tasks', icon: Zap, label: 'TASKS' },
     { to: '/nfts', icon: Gem, label: 'NFTS' },
@@ -24,7 +24,7 @@ export function Navigation() {
           to={item.to}
           className={({ isActive }) =>
             cn(
-              "flex flex-col items-center transition-all duration-300",
+              "flex flex-col items-center transition-all duration-300 shrink-0",
               isActive 
                 ? "text-[#FFD700] opacity-100 scale-110" 
                 : "text-gray-500 opacity-60 hover:opacity-100 hover:text-gray-300"
@@ -34,7 +34,7 @@ export function Navigation() {
           {({ isActive }) => (
             <>
               <item.icon className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={isActive ? 2.5 : 2} />
-              <span className="text-[9px] sm:text-[10px] font-black uppercase mt-1 tracking-tighter">
+              <span className="text-[9px] sm:text-[10px] font-black uppercase mt-1 tracking-tighter whitespace-nowrap">
                 {item.label}
               </span>
             </>
