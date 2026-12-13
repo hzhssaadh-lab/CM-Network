@@ -25,8 +25,10 @@ import {
   ShieldCheck,
   ArrowRightLeft,
   Gem,
-  Home,
-  CreditCard
+  CreditCard,
+  Zap,
+  Trophy,
+  Flag
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
@@ -273,35 +275,10 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
   return (
     <div className="flex flex-col space-y-6 animate-in fade-in duration-500 w-full max-w-7xl mx-auto pb-12">
 
-      {/* Two-Section Architecture Bar: Home (All Features) vs Wallet (Send, Receive, P2P, Virtual Card) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 rounded-2xl bg-[#0e0d0a] border border-white/10">
-        <div className="flex items-center gap-1.5 flex-1">
-          <button
-            type="button"
-            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs font-black bg-[#FFD700] text-black shadow-md flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
-          >
-            <Home className="w-4 h-4" />
-            <span>Home (All Features)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/wallet')}
-            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs font-bold text-gray-300 hover:text-white hover:bg-white/5 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
-          >
-            <Wallet className="w-4 h-4 text-[#FFD700]" />
-            <span>Wallet Hub</span>
-          </button>
-        </div>
-
-        <div className="flex items-center justify-between sm:justify-end gap-3 px-3 py-1 text-xs text-gray-400">
-          <span>Send · Receive · P2P · Virtual Card</span>
-        </div>
-      </div>
-
       {/* =========================================================================
-          PHASE 2 LIVE USER DETAILS HEADER CARD
+          HOME SECTION: USER OVERVIEW CARD (OBSIDIAN & GOLD REDESIGN)
          ========================================================================= */}
-      <div className="bg-gradient-to-r from-[#18150d] via-[#12110c] to-[#18150d] border border-[#FFD700]/40 rounded-3xl p-5 sm:p-7 relative overflow-hidden shadow-[0_4px_30px_rgba(255,215,0,0.1)]">
+      <div className="bg-gradient-to-br from-[#16130b] via-[#0f0e0a] to-[#080806] border border-[#FFD700]/35 rounded-3xl p-5 sm:p-7 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-80 h-80 bg-[#FFD700]/5 rounded-full blur-3xl pointer-events-none" />
         
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
@@ -348,31 +325,31 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
             </div>
           </div>
 
-          {/* Quick Action Buttons */}
-          <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap">
+          {/* Quick Action Buttons (Cohesive Obsidian & Gold Palette) */}
+          <div className="flex items-center gap-2 w-full md:w-auto flex-wrap">
             <button
               onClick={() => {
                 setActiveTab('mining');
                 if (canClaimReward) handleClaimReward();
               }}
               disabled={isMiningLoading}
-              className="flex-1 md:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FFD700] via-amber-400 to-[#FFD700] text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:brightness-110 active:scale-95 transition-all shadow-[0_0_15px_rgba(255,215,0,0.3)]"
+              className="flex-1 md:flex-initial px-4 py-2.5 rounded-xl bg-[#FFD700] text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:brightness-110 active:scale-95 transition-all whitespace-nowrap shrink-0"
             >
               <Pickaxe className="w-4 h-4" />
               <span>{canClaimReward ? 'Claim +0.5 CM' : isMiningActive ? 'Mining Active' : 'Mine (0.5 CM)'}</span>
             </button>
             <button
               onClick={handleOpenSend}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-[0_0_15px_rgba(124,58,237,0.3)] border border-violet-400/40 active:scale-95"
+              className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all whitespace-nowrap shrink-0"
             >
-              <Send className="w-3.5 h-3.5 text-white" />
+              <Send className="w-3.5 h-3.5 text-[#FFD700]" />
               <span>Send</span>
             </button>
             <button
               onClick={handleOpenReceive}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-[0_0_15px_rgba(16,185,129,0.3)] border border-emerald-300 active:scale-95"
+              className="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all whitespace-nowrap shrink-0"
             >
-              <QrCode className="w-3.5 h-3.5 text-black" />
+              <QrCode className="w-3.5 h-3.5 text-emerald-400" />
               <span>Receive</span>
             </button>
             <button
@@ -391,22 +368,18 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
             </button>
             <button
               onClick={() => navigate('/kyc')}
-              className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+              className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all whitespace-nowrap shrink-0"
             >
-              <ShieldCheck className={`w-3.5 h-3.5 ${isKycVerified ? 'text-emerald-400' : KYC_IS_PAUSED ? 'text-amber-400' : 'text-emerald-400'}`} />
-              <span>{isKycVerified ? 'KYC' : KYC_IS_PAUSED ? 'KYC (3M)' : 'KYC'}</span>
-              {KYC_IS_PAUSED && !isKycVerified && (
-                <span className="px-1.5 py-0.2 rounded-md bg-amber-500/20 text-[9px] font-black uppercase text-amber-300 border border-amber-500/30">Paused</span>
-              )}
+              <ShieldCheck className={`w-3.5 h-3.5 ${isKycVerified ? 'text-emerald-400' : 'text-amber-400'}`} />
+              <span>{isKycVerified ? 'KYC Verified' : KYC_IS_PAUSED ? 'KYC (3M)' : 'KYC'}</span>
             </button>
             <button
               onClick={() => navigate('/nfts')}
-              className="px-4 py-2.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+              className="px-4 py-2.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all whitespace-nowrap shrink-0"
               title="CM Network NFTs (Coming Soon)"
             >
               <Gem className="w-3.5 h-3.5 text-purple-400" />
               <span>NFTs</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-purple-500/20 text-[9px] font-black uppercase text-purple-300 border border-purple-500/30">Soon</span>
             </button>
           </div>
 
@@ -414,11 +387,11 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
       </div>
 
       {/* =========================================================================
-          HIGH-VISIBILITY ACTION BAR: MINING, SEND, AND RECEIVE (DISTINCT STYLES & COLORS)
+          HOME FEATURE SHORTCUTS: MINING, WALLET HUB, TASKS
          ========================================================================= */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        
-        {/* Action 1: 12H Cloud Mining (Vibrant Gold/Amber) */}
+
+        {/* Action 1: 12H Cloud Mining */}
         <button
           onClick={() => {
             setActiveTab('mining');
@@ -429,85 +402,159 @@ export function Dashboard({ defaultTab = 'overview' }: DashboardProps) {
             }
           }}
           disabled={isMiningLoading}
-          className={`p-4 sm:p-5 rounded-2xl font-black text-left relative overflow-hidden group active:scale-[0.98] transition-all cursor-pointer ${
+          className={`p-4 sm:p-5 rounded-2xl font-black text-left relative overflow-hidden group active:scale-[0.98] transition-all cursor-pointer border ${
             canClaimReward
-              ? 'bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-400 text-black shadow-[0_0_25px_rgba(16,185,129,0.45)] border border-emerald-300'
-              : 'bg-gradient-to-r from-[#FFD700] via-amber-400 to-[#FFA500] text-black shadow-[0_0_25px_rgba(255,215,0,0.35)] hover:shadow-[0_0_35px_rgba(255,215,0,0.5)] border border-amber-300'
+              ? 'bg-emerald-500/15 border-emerald-400/60 text-white hover:bg-emerald-500/20'
+              : 'bg-[#141109] border-[#FFD700]/45 text-white hover:border-[#FFD700]'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] tracking-widest font-black uppercase text-black/75 bg-black/10 px-2 py-0.5 rounded">
-              {canClaimReward ? 'READY TO CLAIM' : '0.5 CM / 12H'}
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-mono font-bold text-[#FFD700]">
+              {canClaimReward ? 'READY TO CLAIM' : '0.50 CM / 12H'}
             </span>
-            <span className={`w-2.5 h-2.5 rounded-full ${isMiningActive ? 'bg-emerald-950 animate-ping' : canClaimReward ? 'bg-black animate-ping' : 'bg-black/30'}`} />
+            <span className={`text-xs font-mono ${isMiningActive ? 'text-emerald-400' : 'text-gray-400'}`}>
+              {isMiningActive ? 'Running' : 'Tap'}
+            </span>
           </div>
           <div className="mt-3 flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-black text-[#FFD700] flex items-center justify-center shrink-0 shadow-md">
-              {canClaimReward ? <Coins className="w-5 h-5 text-emerald-400" /> : <Pickaxe className={`w-5 h-5 ${isMiningActive ? 'animate-bounce' : ''}`} />}
+            <div className="w-10 h-10 rounded-xl bg-[#FFD700] text-black flex items-center justify-center shrink-0">
+              {canClaimReward ? <Coins className="w-5 h-5" /> : <Pickaxe className="w-5 h-5" />}
             </div>
             <div>
-              <h3 className="text-base font-black uppercase tracking-tight text-black leading-none">
+              <h3 className="text-base font-black tracking-tight text-white leading-none">
                 {canClaimReward ? 'Claim +0.50 CM' : isMiningActive ? 'Mining Active' : 'Start Mining'}
               </h3>
-              <p className="text-[11px] font-bold text-black/75 mt-0.5 font-mono">
-                {canClaimReward ? 'Tap to credit reward!' : isMiningActive ? timeRemaining : '+0.50 CM Yield'}
+              <p className="text-xs font-mono text-gray-300 mt-1 tabular-nums">
+                {canClaimReward ? 'Tap to credit reward' : isMiningActive ? timeRemaining : '12-Hour Cloud Cycle'}
               </p>
             </div>
           </div>
         </button>
 
-        {/* Action 2: Send Assets (Electric Violet / Indigo) */}
+        {/* Action 2: Wallet Hub (Send, Receive, P2P, Virtual Card) */}
         <button
-          onClick={handleOpenSend}
-          className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-700 text-white font-black text-left relative overflow-hidden group shadow-[0_0_25px_rgba(124,58,237,0.35)] hover:shadow-[0_0_35px_rgba(124,58,237,0.5)] active:scale-[0.98] transition-all border border-violet-400/40 cursor-pointer"
+          onClick={() => navigate('/wallet')}
+          className="p-4 sm:p-5 rounded-2xl bg-[#100f0b] border border-white/15 hover:border-[#FFD700]/60 text-white font-black text-left relative overflow-hidden group active:scale-[0.98] transition-all cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] tracking-widest font-black uppercase text-white/80 bg-white/10 px-2 py-0.5 rounded">
-              P2P & Web3
-            </span>
-            <span className="text-[10px] font-mono text-purple-200">Zero Fee</span>
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-semibold text-[#FFD700]">Wallet Section</span>
+            <span className="font-mono text-gray-400">4 Tools</span>
           </div>
           <div className="mt-3 flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-white text-indigo-700 flex items-center justify-center shrink-0 shadow-md">
-              <Send className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-[#FFD700]/15 border border-[#FFD700]/30 text-[#FFD700] flex items-center justify-center shrink-0">
+              <Wallet className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-black uppercase tracking-tight text-white leading-none">
-                Send Coins
+              <h3 className="text-base font-black tracking-tight text-white leading-none">
+                Open Wallet Hub
               </h3>
-              <p className="text-[11px] font-medium text-purple-100 mt-0.5">
-                Instant Transfer to UID / Wallet
+              <p className="text-xs font-medium text-gray-400 mt-1">
+                Send · Receive · P2P · Virtual Card
               </p>
             </div>
           </div>
         </button>
 
-        {/* Action 3: Receive & QR Code (Neon Emerald / Teal) */}
+        {/* Action 3: CM Tasks & Rewards */}
         <button
-          onClick={handleOpenReceive}
-          className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 text-black font-black text-left relative overflow-hidden group shadow-[0_0_25px_rgba(16,185,129,0.35)] hover:shadow-[0_0_35px_rgba(16,185,129,0.5)] active:scale-[0.98] transition-all border border-emerald-300 cursor-pointer"
+          onClick={() => navigate('/tasks')}
+          className="p-4 sm:p-5 rounded-2xl bg-[#100f0b] border border-white/15 hover:border-emerald-500/60 text-white font-black text-left relative overflow-hidden group active:scale-[0.98] transition-all cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] tracking-widest font-black uppercase text-black/75 bg-black/10 px-2 py-0.5 rounded">
-              Deposit & QR
-            </span>
-            <span className="text-[10px] font-mono text-black/80 font-bold">BEP-20</span>
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-semibold text-emerald-400">Earn Extra CM</span>
+            <span className="font-mono text-gray-400">+0.50 CM / Task</span>
           </div>
           <div className="mt-3 flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-black text-emerald-400 flex items-center justify-center shrink-0 shadow-md">
-              <QrCode className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
+              <Zap className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-black uppercase tracking-tight text-black leading-none">
-                Receive & QR
+              <h3 className="text-base font-black tracking-tight text-white leading-none">
+                Tasks &amp; Quests
               </h3>
-              <p className="text-[11px] font-bold text-black/75 mt-0.5">
-                Deposit CM & USDT Assets
+              <p className="text-xs font-medium text-gray-400 mt-1">
+                Social &amp; Daily Rewards
               </p>
             </div>
           </div>
         </button>
 
+      </div>
+
+      {/* ALL CM NETWORK SECTIONS DIRECTORY INSIDE HOME */}
+      <div className="p-4 rounded-2xl bg-[#0e0d0a] border border-white/10 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-black uppercase tracking-wider text-[#FFD700]">
+            All CM Network Features
+          </span>
+          <span className="text-[11px] text-gray-400">Everything accessible from Home</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/tasks')}
+            className="p-2.5 rounded-xl bg-black/50 hover:bg-white/5 border border-white/10 hover:border-[#FFD700]/40 flex flex-col items-center gap-1.5 text-center transition-colors"
+          >
+            <Zap className="w-4 h-4 text-[#FFD700]" />
+            <span className="text-[11px] font-bold text-white">Tasks</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/nfts')}
+            className="p-2.5 rounded-xl bg-black/50 hover:bg-white/5 border border-white/10 hover:border-purple-400/50 flex flex-col items-center gap-1.5 text-center transition-colors"
+          >
+            <Gem className="w-4 h-4 text-purple-400" />
+            <span className="text-[11px] font-bold text-white">NFTs</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/friends')}
+            className="p-2.5 rounded-xl bg-black/50 hover:bg-white/5 border border-white/10 hover:border-blue-400/50 flex flex-col items-center gap-1.5 text-center transition-colors"
+          >
+            <Users className="w-4 h-4 text-blue-400" />
+            <span className="text-[11px] font-bold text-white">Friends</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/squads')}
+            className="p-2.5 rounded-xl bg-black/50 hover:bg-white/5 border border-white/10 hover:border-amber-400/50 flex flex-col items-center gap-1.5 text-center transition-colors"
+          >
+            <Flag className="w-4 h-4 text-amber-400" />
+            <span className="text-[11px] font-bold text-white">Squads</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/leaderboard')}
+            className="p-2.5 rounded-xl bg-black/50 hover:bg-white/5 border border-white/10 hover:border-[#FFD700]/50 flex flex-col items-center gap-1.5 text-center transition-colors"
+          >
+            <Trophy className="w-4 h-4 text-[#FFD700]" />
+            <span className="text-[11px] font-bold text-white">Leaders</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/kyc')}
+            className="p-2.5 rounded-xl bg-black/50 hover:bg-white/5 border border-white/10 hover:border-emerald-400/50 flex flex-col items-center gap-1.5 text-center transition-colors"
+          >
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <span className="text-[11px] font-bold text-white">KYC</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/wallet?tab=p2p')}
+            className="p-2.5 rounded-xl bg-black/50 hover:bg-white/5 border border-white/10 hover:border-amber-400/50 flex flex-col items-center gap-1.5 text-center transition-colors"
+          >
+            <ArrowRightLeft className="w-4 h-4 text-amber-400" />
+            <span className="text-[11px] font-bold text-white">P2P</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/wallet?tab=card')}
+            className="p-2.5 rounded-xl bg-black/50 hover:bg-white/5 border border-white/10 hover:border-[#FFD700]/50 flex flex-col items-center gap-1.5 text-center transition-colors"
+          >
+            <CreditCard className="w-4 h-4 text-[#FFD700]" />
+            <span className="text-[11px] font-bold text-white">Virtual Card</span>
+          </button>
+        </div>
       </div>
 
       {/* =========================================================================
